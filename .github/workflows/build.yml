@@ -52,7 +52,7 @@ jobs:
         for project in Ooui Ooui.AspNetCore Ooui.Forms; do
           dotnet pack $project/$project.csproj $BUILD_PROPERTIES --no-build --include-symbols -p:PackageVersion=$VERSION -o PackageOut
         done
-        for project in Ooui.Maui Ooui.Maui.Essentials; do
+        for project in Ooui.Maui Ooui.Maui.Essentials Ooui.Maui.SkiaSharp; do
           dotnet pack $project/$project.csproj $BUILD_PROPERTIES --no-build --include-symbols -p:PackageVersion=$VERSION-alpha -o PackageOut
         done
         ls PackageOut

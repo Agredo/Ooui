@@ -94,7 +94,9 @@ const inputEvents = {
 const elementEvents = {
     load: true,
     // Sent by a ResizeObserver: the element's size, when it is first laid out and after every change.
-    oouiresize: true
+    oouiresize: true,
+    // The answer to oouiRequestFrame: the browser is about to paint, and this is the size to draw at.
+    oouiskiaframe: true
 }
 
 const resizeObserver = typeof ResizeObserver === "function"
@@ -172,6 +174,60 @@ HTMLCanvasElement.prototype.oouiDraw = function (commands) {
     }
     ctx.restore ();
 };
+
+// == SkiaSharp views (Ooui.Maui.SkiaSharp) ==
+//
+// The app asks for a frame with oouiRequestFrame and draws when the oouiskiaframe event arrives. In WebAssembly
+// the pixels then come straight from Skia's memory (oouiWasm.presentPixels); a server sends an encoded image
+// (oouiShowImage). A frame that is still being decoded holds the next one back, so a slow connection gets fewer
+// frames instead of a growing queue.
+HTMLCanvasElement.prototype.oouiRequestFrame = function () {
+    if (this.__oouiFrame) return;
+    const canvas = this;
+    this.__oouiFrame = requestAnimationFrame (function () {
+        canvas.__oouiFrame = 0;
+        if (canvas.__oouiDecoding) {
+            canvas.__oouiFrameWaiting = true;
+            return;
+        }
+        canvas.dispatchEvent (new CustomEvent ("oouiskiaframe"));
+    });
+};
+
+HTMLCanvasElement.prototype.oouiShowImage = function (source, width, height) {
+    const canvas = this;
+    const img = new Image ();
+    this.__oouiDecoding = true;
+    function done () {
+        canvas.__oouiDecoding = false;
+        if (canvas.__oouiFrameWaiting) {
+            canvas.__oouiFrameWaiting = false;
+            canvas.oouiRequestFrame ();
+        }
+    }
+    img.onload = function () {
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        const ctx = canvas.getContext ("2d");
+        ctx.clearRect (0, 0, width, height);
+        ctx.drawImage (img, 0, 0);
+        done ();
+    };
+    img.onerror = done;
+    img.src = source;
+};
+
+// Browser zoom and a move to another screen change the pixel ratio, which a canvas of a fixed size does not
+// notice: the Skia views get their size event again.
+(function () {
+    let ratio = window.devicePixelRatio;
+    window.addEventListener ("resize", function () {
+        if (window.devicePixelRatio === ratio) return;
+        ratio = window.devicePixelRatio;
+        for (const canvas of document.querySelectorAll ("canvas[data-ooui-skia]"))
+            canvas.dispatchEvent (new CustomEvent ("oouiresize"));
+    });
+}) ();
 
 // Pointer capture for gestures (pan, pinch, swipe): an element with data-ooui-capture captures a pointer
 // once it has moved a few pixels, so the gesture follows the finger outside the element, while a plain tap
@@ -339,6 +395,7 @@ function pointerValue (e, node) {
         height: r.height,
         button: e.button,
         buttons: e.buttons,
+        pressure: e.pressure || 0,
         ctrlKey: e.ctrlKey,
         shiftKey: e.shiftKey,
         altKey: e.altKey,
@@ -694,7 +751,7 @@ function msgListen (m) {
     node.addEventListener(m.k, function (e) {
         if (m.k === "contextmenu" || (m.k === "drop") || (m.k === "dragover" && node.hasAttribute ("data-ooui-drop")))
             e.preventDefault ();
-        if (m.k === "wheel" && e.ctrlKey && node.hasAttribute ("data-ooui-pinch"))
+        if (m.k === "wheel" && (node.hasAttribute ("data-ooui-touch") || (e.ctrlKey && node.hasAttribute ("data-ooui-pinch"))))
             e.preventDefault ();
         if (m.k === "dragstart" && e.dataTransfer) {
             e.dataTransfer.effectAllowed = "copyMove";
@@ -748,7 +805,8 @@ function msgListen (m) {
         else if (elementEvents[m.k]) {
             em.v = {
                 clientHeight: node.clientHeight,
-                clientWidth: node.clientWidth
+                clientWidth: node.clientWidth,
+                devicePixelRatio: window.devicePixelRatio || 1
             }
         }
         const ems = JSON.stringify (em);
@@ -845,6 +903,23 @@ const oouiWasm = {
         const loading = document.getElementById ("loading");
         if (loading)
             loading.hidden = true;
+    },
+
+    // Called from .NET: copies a frame that Skia drew (RGBA, not premultiplied) onto a canvas. view is a window
+    // on WebAssembly memory that is only valid during this call. The ImageData is kept, so a running game does
+    // not allocate a frame's worth of memory every time.
+    presentPixels (id, view, width, height) {
+        const canvas = getNode (id);
+        if (!canvas) return;
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        let frame = canvas.__oouiPixels;
+        if (!frame || frame.image.width !== width || frame.image.height !== height) {
+            const image = new ImageData (width, height);
+            frame = canvas.__oouiPixels = { image: image, bytes: new Uint8Array (image.data.buffer) };
+        }
+        view.copyTo (frame.bytes);
+        canvas.getContext ("2d").putImageData (frame.image, 0, 0);
     },
 
     // Called from .NET: receives a JSON array of messages created by the server side session.
