@@ -89,7 +89,7 @@ Three MAUI limits show through: `FileResult.OpenReadAsync()` exists only in MAUI
 
 ## SkiaSharp
 
-`Ooui.Maui.SkiaSharp` renders SkiaSharp's `SKCanvasView`: call `UseOouiSkiaSharp()` after `UseOoui()`. See its [README](../Ooui.Maui.SkiaSharp/README.md) and `PlatformSamples/SkiaWasm`.
+`Ooui.Maui.SkiaSharp` renders SkiaSharp's `SKCanvasView` and, with WebGL, `SKGLView`: call `UseOouiSkiaSharp()` after `UseOoui()`. See its [README](../Ooui.Maui.SkiaSharp/README.md) and `PlatformSamples/SkiaWasm`.
 
 ## Limitations
 

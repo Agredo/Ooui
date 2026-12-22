@@ -22,7 +22,7 @@ public sealed class SKCanvasViewTests
 
     readonly List<Message> calls = [];
 
-    Canvas Render(SKCanvasView view)
+    Canvas Render(View view)
     {
         var canvas = (Canvas)view.ToOouiElement(new MauiContext(app.Services));
         canvas.MessageSent += message =>
@@ -137,5 +137,20 @@ public sealed class SKCanvasViewTests
         view.EnableTouchEvents = false;
         Send(canvas, "pointerdown", Pointer(10, 20));
         Assert.AreEqual(3, seen.Count);
+    }
+
+    [TestMethod]
+    public void WithoutWebGLTheGpuViewDrawsOnTheCpu()
+    {
+        var view = new SKGLView();
+        var sizes = new List<SKSizeI>();
+        view.PaintSurface += (_, args) => sizes.Add(new SKSizeI(args.Info.Width, args.Info.Height));
+        var canvas = Render(view);
+        Send(canvas, "oouiresize", Size(200, 100, 2));
+        Send(canvas, "oouiskiaframe", Size(200, 100, 2));
+        CollectionAssert.AreEqual(new[] { new SKSizeI(400, 200) }, sizes);
+        Assert.AreEqual(1, Calls("oouiShowImage"));
+        Assert.AreEqual(1, Calls("oouiRequestFrame"), "no render loop, no further frame");
+        Assert.AreEqual(true, view.GRContext is null);
     }
 }

@@ -3,9 +3,12 @@
     python .github/scripts/skia_browser_check.py http://localhost:8125/ screenshots
 The frame rate is printed, not checked: CI machines have no GPU and share their CPU.
 """
+import os
 import sys
+from io import BytesIO
 from pathlib import Path
 
+from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1]
@@ -20,35 +23,55 @@ def check(name, condition, detail=""):
         failures.append(name)
 
 
-PIXELS = """() => { const c = document.querySelector('canvas[data-ooui-skia]');
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    let hash = 0; const colors = new Set();
-    for (let i = 0; i < d.length; i += 4) { const v = d[i] << 16 | d[i+1] << 8 | d[i+2]; colors.add(v); hash = (hash * 31 + v) | 0; }
-    return { width: c.width, height: c.height, colors: colors.size, hash }; }"""
+
+def picture(page):
+    """What the user sees. A WebGL canvas cannot be read back after it was shown."""
+    box = page.locator("canvas[data-ooui-skia]")
+    return Image.open(BytesIO(box.screenshot())).convert("RGB")
+
+
+def check_renderer(page, name):
+    page.locator(f"[data-automation-id='use-{name}']").click()
+    page.wait_for_timeout(2500)
+    label = page.locator("[data-automation-id='rate']")
+    check(f"{name}: this renderer draws", label.inner_text().startswith(name.upper() + ":"), label.inner_text())
+    first = picture(page)
+    page.wait_for_timeout(500)
+    second = picture(page)
+    check(f"{name}: the canvas fills the page", first.width == 1280 and first.height > 500, str(first.size))
+    check(f"{name}: Skia drew the sprites", len(first.getcolors(1 << 24)) > 20, str(len(first.getcolors(1 << 24))))
+    check(f"{name}: the picture moves", ImageChops.difference(first, second).getbbox() is not None)
+    page.screenshot(path=SHOTS / f"skia-{name}.png")
+    for count in (500, 2000, 5000):
+        page.locator(f"[data-automation-id='count-{count}']").click()
+        page.wait_for_timeout(3500)
+        print("RATE", label.inner_text(), flush=True)
+    page.locator("[data-automation-id='count-500']").click()
+
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch()
+    # No GPU on a CI machine: SwiftShader runs WebGL on the CPU, so the GPU numbers here are far too low.
+    browser = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"], executable_path=os.environ.get("CHROME") or None)
     page = browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
     errors = []
     page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(URL)
     page.wait_for_function("document.getElementById('loading')?.hidden === true", timeout=120_000)
-    page.wait_for_timeout(3000)
-    first = page.evaluate(PIXELS)
+    page.wait_for_timeout(2000)
+    check_renderer(page, "gpu")
+    check_renderer(page, "cpu")
+    check_renderer(page, "gpu")
+
+    # The browser takes the GPU away and gives it back.
+    page.evaluate("""() => { const c = document.querySelector('canvas[data-ooui-skia]');
+        window.lose = (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context'); lose.loseContext(); }""")
     page.wait_for_timeout(500)
-    second = page.evaluate(PIXELS)
-    check("the canvas fills the page", first["width"] == 1280 and first["height"] > 500, str(first))
-    check("Skia drew the sprites", first["colors"] > 20, str(first["colors"]))
-    check("the picture moves", first["hash"] != second["hash"])
-    page.screenshot(path=SHOTS / "skia-500.png")
-    page.locator("canvas[data-ooui-skia]").click(position={"x": 600, "y": 300})
-    page.wait_for_timeout(400)
-    page.screenshot(path=SHOTS / "skia-pressed.png")
-    for count in (500, 1000, 2000):
-        page.locator(f"[data-automation-id='count-{count}']").click()
-        page.wait_for_timeout(3500)
-        print("RATE", page.locator("[data-automation-id='rate']").inner_text(), flush=True)
+    page.evaluate("lose.restoreContext()")
+    page.wait_for_timeout(1500)
+    first = picture(page)
+    page.wait_for_timeout(500)
+    check("gpu: drawing goes on after a lost context", ImageChops.difference(first, picture(page)).getbbox() is not None)
     check("no errors in the console", not errors, " | ".join(errors[:5]))
     browser.close()
 

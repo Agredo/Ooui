@@ -1,0 +1,9 @@
+<!-- For WebAssembly apps: links the function that SKGLView uses to reach WebGL. An app that references the project
+     instead of the package imports this file itself. -->
+<Project>
+  <PropertyGroup>
+    <!-- emcc reads a backslash in a path as an escape. -->
+    <_OouiSkiaInterop>$([System.String]::Copy('$(MSBuildThisFileDirectory)OouiSkiaInterop.js').Replace('\','/'))</_OouiSkiaInterop>
+    <EmccExtraLDFlags>$(EmccExtraLDFlags) --js-library="$(_OouiSkiaInterop)"</EmccExtraLDFlags>
+  </PropertyGroup>
+</Project>

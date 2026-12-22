@@ -96,7 +96,10 @@ const elementEvents = {
     // Sent by a ResizeObserver: the element's size, when it is first laid out and after every change.
     oouiresize: true,
     // The answer to oouiRequestFrame: the browser is about to paint, and this is the size to draw at.
-    oouiskiaframe: true
+    oouiskiaframe: true,
+    // WebGL was taken from an SKGLView, or came back.
+    oouigllost: true,
+    oouiglrestored: true
 }
 
 const resizeObserver = typeof ResizeObserver === "function"
@@ -872,6 +875,9 @@ function fixupValue (v) {
 // "globalThis.oouiWasm.receiveMessages", and the page pushes user input back through the
 // [JSExport] methods handed to oouiWasm.start.
 
+// The WebGL contexts of the SKGLViews, by element id.
+const glContexts = new Map ();
+
 const oouiWasm = {
     sessionId: null,
     exports: null,
@@ -920,6 +926,52 @@ const oouiWasm = {
         }
         view.copyTo (frame.bytes);
         canvas.getContext ("2d").putImageData (frame.image, 0, 0);
+    },
+
+    // Called from .NET: gives a canvas a WebGL context that Skia can draw with. Returns its framebuffer and stencil
+    // bits, or nothing when the browser has no WebGL; the view then draws on the CPU.
+    createGL (id) {
+        const canvas = getNode (id);
+        const GL = globalThis.__oouiGL;
+        if (!canvas || !GL) return [];
+        const wanted = { alpha: true, depth: false, stencil: true, antialias: false, premultipliedAlpha: true,
+            preserveDrawingBuffer: false, powerPreference: "high-performance", enableExtensionsByDefault: true,
+            majorVersion: 2, minorVersion: 0 };
+        let handle = GL.createContext (canvas, wanted);
+        if (!handle) {
+            wanted.majorVersion = 1;
+            handle = GL.createContext (canvas, wanted);
+        }
+        if (!handle) return [];
+        GL.makeContextCurrent (handle);
+        const gl = GL.currentContext.GLctx;
+        glContexts.set (id, { handle: handle, gl: gl, canvas: canvas });
+        // Without preventDefault the browser never gives the context back.
+        canvas.addEventListener ("webglcontextlost", function (e) {
+            e.preventDefault ();
+            canvas.dispatchEvent (new CustomEvent ("oouigllost"));
+        });
+        canvas.addEventListener ("webglcontextrestored", function () {
+            canvas.dispatchEvent (new CustomEvent ("oouiglrestored"));
+        });
+        const framebuffer = gl.getParameter (gl.FRAMEBUFFER_BINDING);
+        return [framebuffer ? framebuffer.name | 0 : 0, gl.getParameter (gl.STENCIL_BITS)];
+    },
+
+    // Called from .NET before Skia draws or frees anything: false while the GPU is lost.
+    makeGLCurrent (id, width, height) {
+        const context = glContexts.get (id);
+        if (!context || context.gl.isContextLost ()) return false;
+        if (context.canvas.width !== width) context.canvas.width = width;
+        if (context.canvas.height !== height) context.canvas.height = height;
+        return globalThis.__oouiGL.makeContextCurrent (context.handle);
+    },
+
+    deleteGL (id) {
+        const context = glContexts.get (id);
+        if (!context) return;
+        glContexts.delete (id);
+        globalThis.__oouiGL.deleteContext (context.handle);
     },
 
     // Called from .NET: receives a JSON array of messages created by the server side session.
