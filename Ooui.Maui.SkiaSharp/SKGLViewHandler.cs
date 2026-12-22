@@ -96,8 +96,9 @@ public class SKGLViewHandler : SkiaViewHandler<ISKGLView>
             {
                 if (gl.Begin(Info) is { } surface)
                 {
+                    var renderTarget = gl.RenderTarget!;
                     Paint(surface, target => VirtualView.OnPaintSurface(
-                        new SKPaintGLSurfaceEventArgs(target, gl.RenderTarget!, origin, visible, Info)));
+                        new SKPaintGLSurfaceEventArgs(target, renderTarget, origin, visible, Info)));
                     gl.End();
                     Continue();
                 }

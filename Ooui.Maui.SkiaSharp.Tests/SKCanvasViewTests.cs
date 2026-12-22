@@ -153,4 +153,22 @@ public sealed class SKCanvasViewTests
         Assert.AreEqual(1, Calls("oouiRequestFrame"), "no render loop, no further frame");
         Assert.AreEqual(true, view.GRContext is null);
     }
+
+    [TestMethod]
+    public void AViewThatComesBackToThePageDrawsAgain()
+    {
+        var view = new SKCanvasView();
+        var paints = 0;
+        view.PaintSurface += (_, _) => { paints++; view.InvalidateSurface(); };
+        var canvas = Render(view);
+        Send(canvas, "oouiresize", Size(200, 100, 1));
+        Send(canvas, "oouiskiaframe", Size(200, 100, 1));
+        var asked = Calls("oouiRequestFrame");
+
+        // Off the page, the frame it asked for is lost. Back on it, the browser reports the size.
+        Send(canvas, "oouiresize", Size(200, 100, 1));
+        Assert.AreEqual(asked + 1, Calls("oouiRequestFrame"));
+        Send(canvas, "oouiskiaframe", Size(200, 100, 1));
+        Assert.AreEqual(2, paints);
+    }
 }

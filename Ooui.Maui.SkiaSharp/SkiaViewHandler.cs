@@ -113,7 +113,12 @@ public abstract class SkiaViewHandler<TView> : OouiViewHandler<TView, Canvas> wh
     void OnResized(object? sender, TargetEventArgs args)
     {
         lock (sync)
+        {
             TakeSize(args);
+            // A frame asked for while the view was off the page never arrived. The browser reports the size again when
+            // the view is back, and ignores the request if a frame is still on its way.
+            framePending = false;
+        }
         RequestFrame();
     }
 
