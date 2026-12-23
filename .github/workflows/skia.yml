@@ -39,6 +39,16 @@ jobs:
           python -m http.server 8125 --directory site/skia/wwwroot > /dev/null 2>&1 &
           sleep 2
           python .github/scripts/skia_browser_check.py http://localhost:8125/ screenshots
+      # dotnet run serves the files from the project instead of a published folder.
+      - name: Check dotnet run in the browser
+        run: |
+          dotnet run --project PlatformSamples/SkiaWasm -c Release > run.log 2>&1 &
+          for i in $(seq 1 90); do
+            url=$(grep -oE 'http://127\.0\.0\.1:[0-9]+' run.log | head -1) && [ -n "$url" ] && break
+            sleep 2
+          done
+          cat run.log
+          python .github/scripts/skia_browser_check.py "$url/" screenshots/dotnet-run
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

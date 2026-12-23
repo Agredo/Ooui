@@ -23,8 +23,15 @@
   <!-- NuGet does this for apps that use the package. -->
   <Import Project="..\..\Ooui.Maui.SkiaSharp\buildTransitive\Ooui.Maui.SkiaSharp.props" />
 
+  <!-- Ooui's client script. A real copy in wwwroot, because dotnet run does not serve linked files from elsewhere.
+       It is named here, so it counts as content in the very first build too, before the copy exists. -->
   <ItemGroup>
-    <Content Include="..\..\Ooui\Client.js" Link="wwwroot\ooui-client.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Remove="wwwroot\ooui-client.js" />
+    <Content Include="wwwroot\ooui-client.js" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Target Name="CopyOouiClient" BeforeTargets="BeforeBuild;AssignTargetPaths;ResolveProjectStaticWebAssets">
+    <Copy SourceFiles="..\..\Ooui\Client.js" DestinationFiles="wwwroot\ooui-client.js" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>
