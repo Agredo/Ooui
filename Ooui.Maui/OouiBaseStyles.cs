@@ -102,6 +102,8 @@ public static class OouiBaseStyles
         ShellCss,
         // GraphicsView: the canvas fills its place unless the view asks for a size. Vertical touch drags scroll the page.
         $".{Handlers.GraphicsViewHandler.ClassName}{{display:block;width:100%;height:100%;min-height:1px;touch-action:pan-y pinch-zoom}}",
+        // Ooui.Maui.SkiaSharp. A canvas has a shape of its own (its pixels); contain keeps it out of the layout.
+        ".ooui-skia{display:block;width:100%;height:100%;min-height:1px;contain:size}",
         // SwipeView: the trays wait behind the content and show only on their side's swipe.
         $".{Handlers.SwipeViewHandler.ClassName}{{position:relative;overflow:hidden}}",
         $".{Handlers.SwipeViewHandler.ClassName}-content{{position:relative;z-index:1;display:flex;flex-direction:column}}",

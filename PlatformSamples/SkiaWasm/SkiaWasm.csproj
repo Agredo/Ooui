@@ -1,0 +1,37 @@
+<!-- SkiaSharp in an Ooui MAUI app on WebAssembly. Skia is linked into the .NET runtime here, so this project uses
+     the WebAssembly SDK (it writes the boot manifest itself) and needs the wasm-tools workload. -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- Ooui and Newtonsoft.Json use reflection. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.151.1" />
+    <ProjectReference Include="..\..\Ooui.Maui.SkiaSharp\Ooui.Maui.SkiaSharp.csproj" />
+  </ItemGroup>
+
+  <!-- NuGet does this for apps that use the package. -->
+  <Import Project="..\..\Ooui.Maui.SkiaSharp\buildTransitive\Ooui.Maui.SkiaSharp.props" />
+
+  <!-- Ooui's client script. A real copy in wwwroot, because dotnet run does not serve linked files from elsewhere.
+       It is named here, so it counts as content in the very first build too, before the copy exists. -->
+  <ItemGroup>
+    <Content Remove="wwwroot\ooui-client.js" />
+    <Content Include="wwwroot\ooui-client.js" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CopyOouiClient" BeforeTargets="BeforeBuild;AssignTargetPaths;ResolveProjectStaticWebAssets">
+    <Copy SourceFiles="..\..\Ooui\Client.js" DestinationFiles="wwwroot\ooui-client.js" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

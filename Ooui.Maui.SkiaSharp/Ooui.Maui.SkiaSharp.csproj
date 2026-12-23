@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- Not Ooui.Maui.SkiaSharp: inside Ooui.Maui that name would hide the SkiaSharp namespace. -->
+    <RootNamespace>Ooui.Maui.Skia</RootNamespace>
+    <SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- [JSImport] calls into the page; the generated marshalling code needs unsafe blocks. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <PackageId>Ooui.Maui.SkiaSharp</PackageId>
+    <Description>SkiaSharp's SKCanvasView and SKGLView for Ooui.Maui: Skia draws into an HTML canvas, with WebGL or on the CPU.</Description>
+    <PackageTags>maui;skiasharp;webassembly;wasm;browser;ooui</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.0" />
+    <PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="4.151.1" />
+    <ProjectReference Include="..\Ooui.Maui\Ooui.Maui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="buildTransitive\*" Pack="true" PackagePath="buildTransitive\" />
+  </ItemGroup>
+
+</Project>

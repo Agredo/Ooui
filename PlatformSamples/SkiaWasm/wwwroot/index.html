@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ooui with SkiaSharp</title>
+  <style>
+    html, body, #ooui-body { margin: 0; height: 100%; background: #101a20; font-family: system-ui, sans-serif; }
+    /* The window and its page fill the browser, so the star row in the grid has room to take. */
+    #ooui-body > div, #ooui-body > div > div { height: 100%; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #9fb3bd; background: #101a20; }
+    #loading[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div id="ooui-body"></div>
+  <div id="loading">Starting .NET and Skia</div>
+  <script src="ooui-client.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
