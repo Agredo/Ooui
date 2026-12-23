@@ -54,13 +54,10 @@ public abstract class SkiaViewHandler<TView> : OouiViewHandler<TView, Canvas> wh
 
     protected override Canvas CreatePlatformView()
     {
+        // Its size is in Ooui.Maui's base styles: the view mapper owns the element's own width and height.
         var canvas = new Canvas { ClassName = "ooui-skia" };
         canvas.SetAttribute("role", "img");
         canvas.SetAttribute("data-ooui-skia", "true");
-        canvas.Style["display"] = "block";
-        canvas.Style["width"] = "100%";
-        canvas.Style["height"] = "100%";
-        canvas.Style["min-height"] = "1px";
         return canvas;
     }
 

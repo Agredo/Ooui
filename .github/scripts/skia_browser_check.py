@@ -38,7 +38,9 @@ def check_renderer(page, name):
     first = picture(page)
     page.wait_for_timeout(500)
     second = picture(page)
-    check(f"{name}: the canvas fills the page", first.width == 1280 and first.height > 500, str(first.size))
+    # Not 2:1: a canvas that falls back to its own shape must not pass by chance.
+    box = page.locator("canvas[data-ooui-skia]").bounding_box()
+    check(f"{name}: the canvas fills the page", box["width"] == 1280 and abs(box["y"] + box["height"] - 900) < 1, str(box))
     check(f"{name}: Skia drew the sprites", len(first.getcolors(1 << 24)) > 20, str(len(first.getcolors(1 << 24))))
     check(f"{name}: the picture moves", ImageChops.difference(first, second).getbbox() is not None)
     page.screenshot(path=SHOTS / f"skia-{name}.png")
@@ -52,7 +54,7 @@ def check_renderer(page, name):
 with sync_playwright() as playwright:
     # No GPU on a CI machine: SwiftShader runs WebGL on the CPU, so the GPU numbers here are far too low.
     browser = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"], executable_path=os.environ.get("CHROME") or None)
-    page = browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
+    page = browser.new_page(viewport={"width": 1280, "height": 900}, device_scale_factor=1)
     errors = []
     page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
