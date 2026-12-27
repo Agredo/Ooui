@@ -8,11 +8,30 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Description>.NET MAUI backend that renders pages into HTML, on a server or in the browser with WebAssembly. A fork of Ooui by Frank A. Krueger (praeclarum), https://github.com/praeclarum/Ooui. Same namespaces and assembly names as the original.</Description>
+    <PackageTags>maui;webassembly;wasm;ooui</PackageTags>
+
+    <!-- Published as AgredoApplication.*, because the ids without the prefix belong to the original author.
+         Namespaces and assembly names stay the same, so existing code compiles unchanged. -->
+    <PackageId>AgredoApplication.Ooui.Maui</PackageId>
+    <Authors>praeclarum;Agredo</Authors>
+    <Copyright>Copyright (c) Krueger Systems, Inc. and contributors</Copyright>
+    <PackageProjectUrl>https://github.com/Agredo/Ooui</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Agredo/Ooui.git</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.0" />
     <ProjectReference Include="..\Ooui\Ooui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\Documentation\Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\Documentation\NuGet.md" Pack="true" PackagePath="\README.md" />
   </ItemGroup>
 
 </Project>

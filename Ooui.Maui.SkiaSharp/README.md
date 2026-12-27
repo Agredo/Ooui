@@ -23,3 +23,7 @@ builder.UseMauiApp<App>().UseOoui().UseOouiSkiaSharp();   // in place of UseSkia
 has its own WebGL context, and browsers allow about 16 of them on a page: use `SKCanvasView` for many small drawings.
 
 Not supported yet: SkiaSharp's image sources. Skia has no system fonts in the browser: load one with `SKTypeface.FromStream`.
+
+## Origin
+
+`AgredoApplication.Ooui.Maui.SkiaSharp` belongs to a [fork](https://github.com/Agredo/Ooui) of [Ooui](https://github.com/praeclarum/Ooui) by Frank A. Krueger ([praeclarum](https://github.com/praeclarum)). Namespaces and assembly names carry no prefix. MIT, Copyright (c) Krueger Systems, Inc.

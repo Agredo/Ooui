@@ -40,3 +40,7 @@ Things to know:
 - `new ShareFile(fileBase)` and `new FileResult(fileBase)` throw for the same reason; pass a path and a content type.
 - Picked files and the FileSystem folders live in memory and are gone after a reload. Use Preferences for what must last.
 - Only WebAssembly is supported. In an Ooui server app `UseOouiEssentials` changes nothing.
+
+## Origin
+
+`AgredoApplication.Ooui.Maui.Essentials` belongs to a [fork](https://github.com/Agredo/Ooui) of [Ooui](https://github.com/praeclarum/Ooui) by Frank A. Krueger ([praeclarum](https://github.com/praeclarum)). Namespaces and assembly names carry no prefix. MIT, Copyright (c) Krueger Systems, Inc.

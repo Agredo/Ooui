@@ -2,16 +2,19 @@
 
 [![Build Status](https://github.com/praeclarum/Ooui/actions/workflows/build.yml/badge.svg)](https://github.com/praeclarum/Ooui/actions/workflows/build.yml)
 
+> This is a fork of [praeclarum/Ooui](https://github.com/praeclarum/Ooui) by **Frank A. Krueger**, who created Ooui. His packages are [`Ooui`](https://www.nuget.org/packages/Ooui), [`Ooui.AspNetCore`](https://www.nuget.org/packages/Ooui.AspNetCore) and [`Ooui.Forms`](https://www.nuget.org/packages/Ooui.Forms). The fork is published under its own ids with the prefix `AgredoApplication`. Namespaces and assembly names are the same as in the original, so existing code compiles unchanged. Do not use both in one app.
+
 | Version | Package | Description |
 | ------- | ------- | ----------- |
-| [![NuGet Package](https://img.shields.io/nuget/v/Ooui.svg)](https://www.nuget.org/packages/Ooui) | [Ooui](https://www.nuget.org/packages/Ooui) | Core library with HTML elements and a server |
-| [![NuGet Package](https://img.shields.io/nuget/v/Ooui.AspNetCore.svg)](https://www.nuget.org/packages/Ooui.AspNetCore) | [Ooui.AspNetCore](https://www.nuget.org/packages/Ooui.AspNetCore) | Integration with ASP.NET Core (now `net11.0`) |
-| [![NuGet Package](https://img.shields.io/nuget/v/Ooui.Forms.svg)](https://www.nuget.org/packages/Ooui.Forms) | [Ooui.Forms](https://www.nuget.org/packages/Ooui.Forms) | Xamarin.Forms backend using Ooui ([Status](Documentation/OouiFormsStatus.md)) |
-| *new, experimental* | [Ooui.Maui](Ooui.Maui/Ooui.Maui.csproj) | .NET MAUI 11 backend using Ooui &mdash; native MAUI handlers that render into the DOM ([Reference](Documentation/Maui.md)) |
-| *new, experimental* | [Ooui.Maui.Essentials](Ooui.Maui.Essentials/README.md) | MAUI Essentials (`FilePicker`, `Preferences`, `Clipboard`, `Share`, …) implemented with browser APIs |
+| [![NuGet Package](https://img.shields.io/nuget/vpre/AgredoApplication.Ooui.svg)](https://www.nuget.org/packages/AgredoApplication.Ooui) | [AgredoApplication.Ooui](https://www.nuget.org/packages/AgredoApplication.Ooui) | Core library with HTML elements and a server |
+| [![NuGet Package](https://img.shields.io/nuget/vpre/AgredoApplication.Ooui.AspNetCore.svg)](https://www.nuget.org/packages/AgredoApplication.Ooui.AspNetCore) | [AgredoApplication.Ooui.AspNetCore](https://www.nuget.org/packages/AgredoApplication.Ooui.AspNetCore) | Integration with ASP.NET Core (now `net11.0`) |
+| [![NuGet Package](https://img.shields.io/nuget/vpre/AgredoApplication.Ooui.Forms.svg)](https://www.nuget.org/packages/AgredoApplication.Ooui.Forms) | [AgredoApplication.Ooui.Forms](https://www.nuget.org/packages/AgredoApplication.Ooui.Forms) | Xamarin.Forms backend using Ooui ([Status](Documentation/OouiFormsStatus.md)) |
+| [![NuGet Package](https://img.shields.io/nuget/vpre/AgredoApplication.Ooui.Maui.svg)](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui) | [AgredoApplication.Ooui.Maui](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui) | *alpha* .NET MAUI 11 backend using Ooui &mdash; native MAUI handlers that render into the DOM ([Reference](Documentation/Maui.md)) |
+| [![NuGet Package](https://img.shields.io/nuget/vpre/AgredoApplication.Ooui.Maui.Essentials.svg)](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui.Essentials) | [AgredoApplication.Ooui.Maui.Essentials](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui.Essentials) | *alpha* MAUI Essentials (`FilePicker`, `Preferences`, `Clipboard`, `Share`, …) implemented with browser APIs ([Reference](Ooui.Maui.Essentials/README.md)) |
+| [![NuGet Package](https://img.shields.io/nuget/vpre/AgredoApplication.Ooui.Maui.SkiaSharp.svg)](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui.SkiaSharp) | [AgredoApplication.Ooui.Maui.SkiaSharp](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui.SkiaSharp) | *alpha* SkiaSharp views for Ooui.Maui ([Reference](Ooui.Maui.SkiaSharp/README.md)) |
 | *retired* | ~~Ooui.Wasm~~ | Replaced by plain `browser-wasm` builds of .NET 11 &mdash; no extra package needed ([How](Documentation/WebAssembly.md)) |
 
-The two new packages are in **alpha**: the Build workflow packs them as `0.15.x-alpha` on every push (the `nuget-packages` artifact), next to the 0.15.x builds of the existing packages; none of them is on nuget.org yet.
+A tag such as `v0.15.0` publishes all packages on nuget.org, the MAUI ones as `0.15.0-alpha`.
 
 Ooui (pronounced *weee!*) is a small cross-platform UI library for .NET that uses web technologies.
 

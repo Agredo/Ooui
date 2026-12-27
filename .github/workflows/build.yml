@@ -56,6 +56,15 @@ jobs:
           dotnet pack $project/$project.csproj $BUILD_PROPERTIES --no-build --include-symbols -p:PackageVersion=$VERSION-alpha -o PackageOut
         done
         ls PackageOut
+        python3 - <<'P'
+        import glob, zipfile
+        for file in sorted(glob.glob("PackageOut/*.nupkg")):
+            if ".symbols." in file: continue
+            package = zipfile.ZipFile(file); names = package.namelist()
+            print("==", file, *[name for name in names if name.endswith((".dll", ".md", "LICENSE", ".png", ".props", ".js"))], sep="\n")
+            print(package.read(next(name for name in names if name.endswith(".nuspec"))).decode("utf-8-sig"))
+            assert "README.md" in names and "LICENSE" in names
+        P
 
     - name: Upload Packages
       uses: actions/upload-artifact@v4

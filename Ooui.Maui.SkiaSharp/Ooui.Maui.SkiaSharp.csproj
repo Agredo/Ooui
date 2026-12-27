@@ -12,9 +12,18 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <PackageId>Ooui.Maui.SkiaSharp</PackageId>
-    <Description>SkiaSharp's SKCanvasView and SKGLView for Ooui.Maui: Skia draws into an HTML canvas, with WebGL or on the CPU.</Description>
+    <Description>SkiaSharp's SKCanvasView and SKGLView for Ooui.Maui: Skia draws into an HTML canvas, with WebGL or on the CPU. A fork of Ooui by Frank A. Krueger (praeclarum), https://github.com/praeclarum/Ooui. Same namespaces and assembly names as the original.</Description>
     <PackageTags>maui;skiasharp;webassembly;wasm;browser;ooui</PackageTags>
+
+    <!-- Published as AgredoApplication.*, because the ids without the prefix belong to the original author.
+         Namespaces and assembly names stay the same, so existing code compiles unchanged. -->
+    <PackageId>AgredoApplication.Ooui.Maui.SkiaSharp</PackageId>
+    <Authors>praeclarum;Agredo</Authors>
+    <Copyright>Copyright (c) Krueger Systems, Inc. and contributors</Copyright>
+    <PackageProjectUrl>https://github.com/Agredo/Ooui</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Agredo/Ooui.git</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>Icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
@@ -27,6 +36,11 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="buildTransitive\*" Pack="true" PackagePath="buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\Documentation\Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

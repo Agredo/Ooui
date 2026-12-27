@@ -1,0 +1,55 @@
+name: Publish
+
+# A tag such as v0.15.0 publishes the packages on nuget.org. Ooui.Maui and its companions are still new and
+# get the suffix -alpha. build.yml builds, tests and packs every push, so problems show up before a tag.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  BUILD_PROPERTIES: -c Release -p:MSBuildEnableWorkloadResolver=false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # For trusted publishing: nuget.org hands out a key for one hour, nothing is stored here.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Read the version
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$GITHUB_REF_NAME' is not a version such as v0.15.0"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      # The browser sees the package version in the header of the embedded Client.js.
+      - run: sed -i "s:// Ooui v1.0.0:// Ooui v$VERSION:g" Ooui/Client.js
+      - run: dotnet build Ooui.sln $BUILD_PROPERTIES
+      - run: dotnet test Ooui.sln $BUILD_PROPERTIES --no-build
+      - name: Pack
+        run: |
+          pack() { dotnet pack $1/$1.csproj $BUILD_PROPERTIES --no-build -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg -p:PackageVersion=$2 -o packages; }
+          for project in Ooui Ooui.AspNetCore Ooui.Forms; do pack $project $VERSION; done
+          for project in Ooui.Maui Ooui.Maui.Essentials Ooui.Maui.SkiaSharp; do pack $project $VERSION-alpha; done
+          ls -l packages
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: Agredo # The profile name on nuget.org
+      # Ooui first, because the others need it. Symbol packages are sent along.
+      - run: |
+          for file in AgredoApplication.Ooui.$VERSION AgredoApplication.Ooui.AspNetCore.$VERSION AgredoApplication.Ooui.Forms.$VERSION \
+            AgredoApplication.Ooui.Maui.$VERSION-alpha AgredoApplication.Ooui.Maui.Essentials.$VERSION-alpha AgredoApplication.Ooui.Maui.SkiaSharp.$VERSION-alpha; do
+            dotnet nuget push "packages/$file.nupkg" --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+        env:
+          KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
