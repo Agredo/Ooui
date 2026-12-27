@@ -71,8 +71,25 @@ jobs:
           for project in Ooui Ooui.AspNetCore Ooui.Forms; do pack $project $VERSION; done
           for project in Ooui.Maui Ooui.Maui.Essentials Ooui.Maui.SkiaSharp; do pack $project $VERSION-alpha; done
           ls -l packages
+      # nuget.org sometimes fails for a moment, so signing in gets three tries.
       - uses: NuGet/login@v1
-        id: login
+        id: login1
+        continue-on-error: true
+        with:
+          user: Agredo # The profile name on nuget.org
+      - if: steps.login1.outcome == 'failure'
+        run: sleep 60
+      - uses: NuGet/login@v1
+        if: steps.login1.outcome == 'failure'
+        id: login2
+        continue-on-error: true
+        with:
+          user: Agredo # The profile name on nuget.org
+      - if: steps.login2.outcome == 'failure'
+        run: sleep 240
+      - uses: NuGet/login@v1
+        if: steps.login2.outcome == 'failure'
+        id: login3
         with:
           user: Agredo # The profile name on nuget.org
       # The core first, because the others need it. Symbol packages are sent along.
@@ -82,7 +99,7 @@ jobs:
             dotnet nuget push "packages/$file.nupkg" --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           done
         env:
-          KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          KEY: ${{ steps.login1.outputs.NUGET_API_KEY || steps.login2.outputs.NUGET_API_KEY || steps.login3.outputs.NUGET_API_KEY }}
       # Last, so a version that could not be published gets no release and the next run tries it again.
       - name: Create the release
         if: needs.version.outputs.release == 'true'
