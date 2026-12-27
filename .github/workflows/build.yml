@@ -64,6 +64,8 @@ jobs:
             print("==", file, *[name for name in names if name.endswith((".dll", ".md", "LICENSE", ".png", ".props", ".js"))], sep="\n")
             print(package.read(next(name for name in names if name.endswith(".nuspec"))).decode("utf-8-sig"))
             assert "README.md" in names and "LICENSE" in names
+            props = [name for name in names if name.endswith(".props")]
+            assert all(name.split("/")[-1][:-6] in file for name in props), props
         P
 
     - name: Upload Packages
