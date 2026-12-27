@@ -1,13 +1,25 @@
 name: Publish
 
-# A tag such as v0.15.0 publishes the packages on nuget.org. Ooui.Maui and its companions are still new and
-# get the suffix -alpha. build.yml builds, tests and packs every push, so problems show up before a tag.
+# Every merged pull request publishes a new version on nuget.org and creates a GitHub release.
+# Ooui.Maui and its companions are still new and get the suffix -alpha.
+# .github/scripts/next_version.py decides about the version: the labels "minor", "major" and "no-release" change it.
 on:
   push:
+    branches: [ master ]
     tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      step:
+        description: Which part of the version goes up
+        type: choice
+        options: [ patch, minor, major ]
 
 permissions:
   contents: read
+
+# One after the other, so two merges never get the same version.
+concurrency:
+  group: publish-${{ github.ref }}
 
 env:
   DOTNET_NOLOGO: true
@@ -15,22 +27,40 @@ env:
   BUILD_PROPERTIES: -c Release -p:MSBuildEnableWorkloadResolver=false
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      release: ${{ steps.next.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: next
+        run: python3 .github/scripts/next_version.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: master
+          FIRST: 0.15.0
+          STEP: ${{ inputs.step }}
+
   publish:
+    if: needs.version.outputs.version != ''
+    needs: [ version ]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: read
+      contents: write # For the release.
       id-token: write # For trusted publishing: nuget.org hands out a key for one hour, nothing is stored here.
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - name: Read the version
-        run: |
-          VERSION=${GITHUB_REF_NAME#v}
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$GITHUB_REF_NAME' is not a version such as v0.15.0"; exit 1; }
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       # The browser sees the package version in the header of the embedded Client.js.
       - run: sed -i "s:// Ooui v1.0.0:// Ooui v$VERSION:g" Ooui/Client.js
       - run: dotnet build Ooui.sln $BUILD_PROPERTIES
@@ -45,11 +75,17 @@ jobs:
         id: login
         with:
           user: Agredo # The profile name on nuget.org
-      # Ooui first, because the others need it. Symbol packages are sent along.
-      - run: |
-          for file in AgredoApplication.Ooui.$VERSION AgredoApplication.Ooui.AspNetCore.$VERSION AgredoApplication.Ooui.Forms.$VERSION \
-            AgredoApplication.Ooui.Maui.$VERSION-alpha AgredoApplication.Ooui.Maui.Essentials.$VERSION-alpha AgredoApplication.Ooui.Maui.SkiaSharp.$VERSION-alpha; do
+      # The core first, because the others need it. Symbol packages are sent along.
+      - name: Publish on nuget.org
+        run: |
+          for file in AgredoApplication.Ooui.$VERSION AgredoApplication.Ooui.AspNetCore.$VERSION AgredoApplication.Ooui.Forms.$VERSION AgredoApplication.Ooui.Maui.$VERSION-alpha AgredoApplication.Ooui.Maui.Essentials.$VERSION-alpha AgredoApplication.Ooui.Maui.SkiaSharp.$VERSION-alpha; do
             dotnet nuget push "packages/$file.nupkg" --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           done
         env:
           KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+      # Last, so a version that could not be published gets no release and the next run tries it again.
+      - name: Create the release
+        if: needs.version.outputs.release == 'true'
+        run: gh release create "v$VERSION" packages/*.nupkg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

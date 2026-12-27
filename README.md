@@ -14,7 +14,7 @@
 | [![NuGet Package](https://img.shields.io/nuget/vpre/AgredoApplication.Ooui.Maui.SkiaSharp.svg)](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui.SkiaSharp) | [AgredoApplication.Ooui.Maui.SkiaSharp](https://www.nuget.org/packages/AgredoApplication.Ooui.Maui.SkiaSharp) | *alpha* SkiaSharp views for Ooui.Maui ([Reference](Ooui.Maui.SkiaSharp/README.md)) |
 | *retired* | ~~Ooui.Wasm~~ | Replaced by plain `browser-wasm` builds of .NET 11 &mdash; no extra package needed ([How](Documentation/WebAssembly.md)) |
 
-A tag such as `v0.15.0` publishes all packages on nuget.org, the MAUI ones as `0.15.0-alpha`.
+Every merged pull request publishes all packages on nuget.org and creates a GitHub release; the MAUI packages get the suffix `-alpha`. By default 0.15.0 is followed by 0.15.1. The labels `minor` and `major` raise that part instead, `no-release` publishes nothing, and changes to documentation alone publish nothing either.
 
 Ooui (pronounced *weee!*) is a small cross-platform UI library for .NET that uses web technologies.
 
